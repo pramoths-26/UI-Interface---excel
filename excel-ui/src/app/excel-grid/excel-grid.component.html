@@ -1,0 +1,395 @@
+<div class="toolbar">
+  <div class="toolbar-left">
+    <label class="upload-btn">
+      <input type="file" accept=".xlsx,.xls,.csv" (change)="onFileUpload($event)" hidden />
+      📂 Upload Excel
+    </label>
+    @if (hasData()) {
+      <button class="btn btn-tool" (click)="undo()" title="Undo (Ctrl+Z)">↩</button>
+      <button class="btn btn-tool" (click)="redo()" title="Redo (Ctrl+Y)">↪</button>
+      <span class="sep">|</span>
+      <button class="btn btn-tool" (click)="cut()" title="Cut (Ctrl+X)">✂</button>
+      <button class="btn btn-tool" (click)="copy()" title="Copy (Ctrl+C)">⧉</button>
+      <button class="btn btn-tool" (click)="paste()" title="Paste (Ctrl+V)">📋</button>
+      <span class="sep">|</span>
+      <button class="btn btn-tool" [class.active-tool]="cellStyles()[activeRow + ',' + activeCol]?.bold" (click)="toggleBold()" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button class="btn btn-tool" [class.active-tool]="cellStyles()[activeRow + ',' + activeCol]?.italic" (click)="toggleItalic()" title="Italic (Ctrl+I)"><i>I</i></button>
+      <select class="font-family-select" (change)="setFontFamily($any($event.target).value)" title="Font Family">
+        <option value="">Font</option>
+        <option value="Arial">Arial</option>
+        <option value="Arial Black">Arial Black</option>
+        <option value="Calibri">Calibri</option>
+        <option value="Cambria">Cambria</option>
+        <option value="Candara">Candara</option>
+        <option value="Century Gothic">Century Gothic</option>
+        <option value="Comic Sans MS">Comic Sans MS</option>
+        <option value="Consolas">Consolas</option>
+        <option value="Constantia">Constantia</option>
+        <option value="Corbel">Corbel</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Franklin Gothic Medium">Franklin Gothic</option>
+        <option value="Garamond">Garamond</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Gill Sans">Gill Sans</option>
+        <option value="Helvetica">Helvetica</option>
+        <option value="Impact">Impact</option>
+        <option value="Lucida Console">Lucida Console</option>
+        <option value="Lucida Sans">Lucida Sans</option>
+        <option value="Monaco">Monaco</option>
+        <option value="MS Sans Serif">MS Sans Serif</option>
+        <option value="Palatino Linotype">Palatino</option>
+        <option value="Roboto">Roboto</option>
+        <option value="Segoe UI">Segoe UI</option>
+        <option value="Tahoma">Tahoma</option>
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Trebuchet MS">Trebuchet MS</option>
+        <option value="Verdana">Verdana</option>
+        <option value="Yu Gothic">Yu Gothic</option>
+      </select>
+      <select class="font-size-select" (change)="setFontSize(+$any($event.target).value)" title="Font Size">
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="14">14</option>
+        <option value="16">16</option>
+        <option value="18">18</option>
+        <option value="20">20</option>
+        <option value="24">24</option>
+        <option value="28">28</option>
+        <option value="36">36</option>
+      </select>
+      <input type="color" class="color-picker" value="#000000" (change)="setFontColor($any($event.target).value)" title="Font Color" />
+      <input type="color" class="color-picker" value="#ffffff" (change)="setBgColor($any($event.target).value)" title="Fill Color" />
+      <span class="sep">|</span>
+      <button class="btn btn-tool" (click)="setAlignment('left')" title="Align Left">≡←</button>
+      <button class="btn btn-tool" (click)="setAlignment('center')" title="Align Center">≡</button>
+      <button class="btn btn-tool" (click)="setAlignment('right')" title="Align Right">→≡</button>
+      <button class="btn btn-tool" (click)="setVAlignment('top')" title="Top">↑</button>
+      <button class="btn btn-tool" (click)="setVAlignment('middle')" title="Middle">⇔</button>
+      <button class="btn btn-tool" (click)="setVAlignment('bottom')" title="Bottom">↓</button>
+      <span class="sep">|</span>
+      <button class="btn btn-tool" (click)="mergeAndCenter()" title="Merge & Center">⧉ Merge</button>
+      <span class="sep">|</span>
+      <select class="format-select" (change)="setNumberFormat($any($event.target).value)" title="Number Format">
+        <option value="">Format</option>
+        <option value="number">Number</option>
+        <option value="currency">Currency</option>
+        <option value="percent">Percent</option>
+        <option value="decimal2">Decimal (2)</option>
+        <option value="integer">Integer</option>
+        <option value="date">Date (MM/DD/YYYY)</option>
+        <option value="dateISO">Date (YYYY-MM-DD)</option>
+        <option value="dateDMY">Date (DD/MM/YYYY)</option>
+        <option value="datetime">DateTime (MM/DD/YYYY HH:mm)</option>
+        <option value="datetimeISO">DateTime (YYYY-MM-DD HH:mm)</option>
+        <option value="time">Time (HH:mm:ss)</option>
+      </select>
+      <span class="sep">|</span>
+      <button class="btn btn-tool" (click)="openFindReplace()" title="Find & Replace (Ctrl+F)">🔎</button>
+      <button class="btn btn-tool" (click)="autoFillDown()" title="Auto-Fill Down">⬇Fill</button>
+      <button class="btn btn-tool" (click)="showConditionalDialog.set(true)" title="Conditional Formatting">🎨Rules</button>
+      <span class="sep">|</span>
+      <button class="btn btn-add" (click)="addRow()">+ Row</button>
+      <button class="btn btn-add" (click)="addColumn()">+ Col</button>
+      <span class="sep">|</span>
+      <button class="btn btn-save" (click)="save()" title="Save (overwrite original)">💾 Save</button>
+      <button class="btn btn-download" (click)="download()">⬇ Download</button>
+    }
+  </div>
+  @if (fileName()) {
+    <span class="file-name">{{ fileName() }}</span>
+  }
+</div>
+
+@if (hasData()) {
+  <div class="search-filter-bar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search all cells and sheets..."
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)" />
+      @if (searchQuery()) {
+        <button class="clear-btn" (click)="clearSearch()">×</button>
+      }
+    </div>
+    <!-- <div class="column-filter">
+      <select class="filter-select" [value]="filterColumnIndex()" (change)="filterColumnIndex.set(+$any($event.target).value)">
+        <option [value]="-1">Filter by column...</option>
+        @for (header of headers(); track $index; let i = $index) {
+          <option [value]="i">{{ header || getColumnLabel(i) }}</option>
+        }
+      </select>
+      @if (filterColumnIndex() >= 0) {
+        <input
+          type="text"
+          class="filter-input"
+          placeholder="Filter value..."
+          [value]="filterValue()"
+          (input)="filterValue.set($any($event.target).value)"
+          (keydown.enter)="addColumnFilter()" />
+        <button class="btn btn-filter-add" (click)="addColumnFilter()">+ Filter</button>
+      }
+    </div> -->
+    @if (columnFilters().length) {
+      <div class="active-filters">
+        @for (f of columnFilters(); track $index; let i = $index) {
+          <span class="filter-chip">
+            {{ headers()[f.columnIndex] || getColumnLabel(f.columnIndex) }}: "{{ f.value }}"
+            <button class="chip-remove" (click)="removeColumnFilter(i)">×</button>
+          </span>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (hasData()) {
+  <div class="sheet-tabs-bar">
+    <button class="sheet-nav-btn" (click)="scrollSheets('left')" title="Scroll left">◀</button>
+    <button class="sheet-nav-btn" (click)="scrollSheets('right')" title="Scroll right">▶</button>
+    <button class="add-sheet" (click)="addSheet()" title="Add new sheet">+</button>
+    <div class="sheet-tabs" #sheetTabsContainer>
+      @for (sheet of filteredSheetNames(); track sheet) {
+        @if (renamingSheet() === sheet) {
+          <input
+            class="sheet-rename-input"
+            [value]="renameValue()"
+            (input)="renameValue.set($any($event.target).value)"
+            (blur)="confirmRenameSheet()"
+            (keydown.enter)="confirmRenameSheet()"
+            (keydown.escape)="renamingSheet.set(null)"
+            autofocus />
+        } @else {
+          <button
+            class="sheet-tab"
+            [class.active]="sheet === activeSheet()"
+            (click)="loadSheet(sheet)"
+            (contextmenu)="openSheetMenu($event, sheet)"
+            (dblclick)="startRenameSheet(sheet)">
+            {{ sheet }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+}
+
+@if (sheetContextMenu()) {
+  <div class="menu-overlay" (click)="closeSheetMenu()">
+    <div class="axis-menu" [style.left.px]="sheetContextMenu()!.x" [style.top.px]="sheetContextMenu()!.y" (click)="$event.stopPropagation()">
+      <button (click)="startRenameSheet(sheetContextMenu()!.name); closeSheetMenu()">Rename</button>
+      <button (click)="duplicateSheet(sheetContextMenu()!.name); closeSheetMenu()">Duplicate</button>
+      <button class="danger" [disabled]="sheetNames().length <= 1" (click)="deleteSheet(sheetContextMenu()!.name); closeSheetMenu()">Delete</button>
+    </div>
+  </div>
+}
+
+@if (hasData()) {
+  <div class="grid-container">
+    <div class="hint">Shift+Click range | Ctrl+B Bold | Ctrl+I Italic | Ctrl+F Find | =SUM(A1:A5) formulas</div>
+    <table class="excel-grid" [class.auto-width]="autoWidth()">
+      <thead>
+        <tr>
+          <th class="row-num select-all" (click)="selectAll()" title="Select All">⊞</th>
+          @for (header of headers(); track $index; let i = $index) {
+            <th (contextmenu)="openAxisMenu($event, 'column', i)" class="col-header" [style.width]="getColWidth(i)">
+              <span class="col-label-text">{{ getColumnLabel(i) }}</span>
+              <span class="col-resize-handle" (mousedown)="onColResizeStart($event, i)"></span>
+              @if (sortColumn() === i) {
+                <span class="sort-arrow">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+              }
+              @if (isColumnFiltered(i)) {
+                <span class="filter-active-icon" title="Filtered">⏷</span>
+              }
+              <button class="col-dropdown-btn" (click)="toggleHeaderMenu(i, $event)" title="Sort & Filter">▾</button>
+              @if (headerMenuCol() === i) {
+                <div class="col-dropdown-menu" (click)="$event.stopPropagation()">
+                  <button (click)="sortByColumn(i); closeHeaderMenu()">
+                    @if (sortColumn() === i && sortDirection() === 'asc') { ✓ } Sort A → Z
+                  </button>
+                  <button (click)="sortDescByColumn(i); closeHeaderMenu()">
+                    @if (sortColumn() === i && sortDirection() === 'desc') { ✓ } Sort Z → A
+                  </button>
+                  @if (sortColumn() === i) {
+                    <button class="reset-btn" (click)="resetSort(); closeHeaderMenu()">✕ Reset Sort</button>
+                  }
+                  <hr />
+                  <div class="col-filter-section">
+                    <label>Filter:</label>
+                    <input type="text" placeholder="Contains..." [value]="headerFilterValue()" (input)="headerFilterValue.set($any($event.target).value)" (keydown.enter)="applyHeaderFilter(i)" />
+                    <div class="col-filter-btns">
+                      <button (click)="applyHeaderFilter(i)">Apply</button>
+                      <button (click)="clearHeaderFilter(i)">Clear</button>
+                    </div>
+                  </div>
+                  @if (columnFilters().length) {
+                    <hr />
+                    <button class="reset-btn" (click)="resetAllFilters(); closeHeaderMenu()">✕ Reset All Filters</button>
+                  }
+                </div>
+              }
+            </th>
+          }
+          <th class="add-col-header" (click)="addColumn()" title="Add column">+</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of filteredRows(); track $index; let ri = $index) {
+          <tr [class.frozen-row]="ri < frozenRows()">
+            <td class="row-num" [style.height]="getRowHeight(ri)" (click)="openAxisMenu($event, 'row', ri)">
+              <span>{{ ri + 1 }}</span>
+              <span class="row-resize-handle" (mousedown)="onRowResizeStart($event, ri)"></span>
+            </td>
+            @for (cell of row; track $index; let ci = $index) {
+              @if (!getMerge(ri + 1, ci)?.hidden) {
+                <td
+                  class="cell"
+                  [class.selected]="isCellSelected(ri + 1, ci)"
+                  [class.frozen-col]="ci < frozenCols()"
+                  [attr.rowspan]="getMerge(ri + 1, ci)?.rowSpan || null"
+                  [attr.colspan]="getMerge(ri + 1, ci)?.colSpan || null"
+                  [ngStyle]="getFullCellStyle(ri + 1, ci)"
+                  (mousedown)="onCellMouseDown(ri + 1, ci, $event)"
+                  (mouseenter)="onCellMouseEnter(ri + 1, ci)"
+                  (click)="selectAndEdit(ri, ci, $event)">
+                  @if (isEditing(ri, ci)) {
+                    <input
+                      class="cell-input"
+                      [value]="cell"
+                      (blur)="updateCell(ri, ci, $any($event.target).value); stopEdit()"
+                      (keydown.enter)="$any($event.target).blur()"
+                      (keydown.escape)="stopEdit()"
+                      #cellInput />
+                  } @else {
+                    <span class="cell-value">{{ getDisplayValue(ri, ci) }}</span>
+                  }
+                </td>
+              }
+            }
+            <td class="add-cell add-col-cell" (click)="addColumn()" title="Add column"></td>
+          </tr>
+        }
+        <tr class="add-row-tr">
+          <td class="row-num add-cell" (click)="addRow()" title="Add row">+</td>
+          @for (header of headers(); track $index) {
+            <td class="add-cell" (click)="addRow()"></td>
+          }
+          <td class="add-cell"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="empty-state">
+    <div class="empty-icon">📊</div>
+    <h2>Upload an Excel file to get started</h2>
+    <p>Supports .xlsx, .xls, and .csv formats</p>
+  </div>
+}
+
+@if (axisMenu()) {
+  <div class="menu-overlay" (click)="closeAxisMenu()">
+    <div class="axis-menu" [style.left.px]="axisMenu()!.x" [style.top.px]="axisMenu()!.y" (click)="$event.stopPropagation()">
+      @if (axisMenu()!.type === 'row') {
+        <button (click)="selectEntireRow(axisMenu()!.index)">Select Row</button>
+        <button (click)="insertRowAt(axisMenu()!.index)">Insert Row Above</button>
+        <button (click)="insertRowAt(axisMenu()!.index + 1)">Insert Row Below</button>
+        <button class="danger" (click)="confirmDelete('row', axisMenu()!.index); closeAxisMenu()">Delete Row</button>
+      } @else {
+        <button (click)="selectEntireColumn(axisMenu()!.index)">Select Column</button>
+        <button (click)="sortByColumn(axisMenu()!.index); closeAxisMenu()">Sort Ascending/Descending</button>
+        <button (click)="insertColumnAt(axisMenu()!.index)">Insert Column Left</button>
+        <button (click)="insertColumnAt(axisMenu()!.index + 1)">Insert Column Right</button>
+        <button class="danger" (click)="confirmDelete('column', axisMenu()!.index); closeAxisMenu()">Delete Column</button>
+      }
+      <hr />
+      <button (click)="selectAll()">Select All</button>
+    </div>
+  </div>
+}
+
+@if (showConfirm()) {
+  <div class="confirm-overlay" (click)="cancelDelete()">
+    <div class="confirm-dialog" (click)="$event.stopPropagation()">
+      <p>Delete this {{ showConfirm()!.type }}?</p>
+      <div class="confirm-actions">
+        <button class="confirm-btn confirm-yes" (click)="executeDelete()">Delete</button>
+        <button class="confirm-btn confirm-no" (click)="cancelDelete()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Find & Replace Dialog -->
+@if (findReplace().open) {
+  <div class="find-replace-panel">
+    <div class="fr-header">
+      <span>Find & Replace</span>
+      <button class="fr-close" (click)="closeFindReplace()">×</button>
+    </div>
+    <div class="fr-row">
+      <label>Find:</label>
+      <input type="text" [value]="findReplace().find" (input)="updateFindField('find', $any($event.target).value)" (keydown.enter)="findNext()" />
+    </div>
+    <div class="fr-row">
+      <label>Replace:</label>
+      <input type="text" [value]="findReplace().replace" (input)="updateFindField('replace', $any($event.target).value)" />
+    </div>
+    <div class="fr-row">
+      <label><input type="checkbox" [checked]="findReplace().matchCase" (change)="toggleMatchCase($any($event.target).checked)" /> Match case</label>
+    </div>
+    <div class="fr-actions">
+      <button (click)="findPrev()">◀ Prev</button>
+      <button (click)="findNext()">Next ▶</button>
+      <button (click)="replaceCurrent()">Replace</button>
+      <button (click)="replaceAll()">Replace All</button>
+    </div>
+    @if (findReplace().results.length) {
+      <div class="fr-status">{{ findReplace().currentIndex + 1 }} of {{ findReplace().results.length }} matches</div>
+    }
+  </div>
+}
+
+<!-- Conditional Formatting Dialog -->
+@if (showConditionalDialog()) {
+  <div class="confirm-overlay" (click)="showConditionalDialog.set(false)">
+    <div class="cond-dialog" (click)="$event.stopPropagation()">
+      <h3>Conditional Formatting</h3>
+      <p class="cond-hint">Select cells first, then add a rule.</p>
+      <div class="cond-form">
+        <select [value]="condRuleType()" (change)="condRuleType.set($any($event.target).value)">
+          <option value="greaterThan">Greater Than</option>
+          <option value="lessThan">Less Than</option>
+          <option value="equals">Equals</option>
+          <option value="contains">Contains</option>
+          <option value="empty">Is Empty</option>
+          <option value="notEmpty">Is Not Empty</option>
+        </select>
+        @if (condRuleType() !== 'empty' && condRuleType() !== 'notEmpty') {
+          <input type="text" placeholder="Value..." [value]="condRuleValue()" (input)="condRuleValue.set($any($event.target).value)" />
+        }
+        <div class="cond-colors">
+          <label>BG: <input type="color" [value]="condRuleBg()" (change)="condRuleBg.set($any($event.target).value)" /></label>
+          <label>Text: <input type="color" [value]="condRuleText()" (change)="condRuleText.set($any($event.target).value)" /></label>
+        </div>
+        <button class="btn btn-add" (click)="addConditionalRule()">Add Rule</button>
+      </div>
+      @if (conditionalRules().length) {
+        <div class="cond-rules-list">
+          <h4>Active Rules</h4>
+          @for (rule of conditionalRules(); track $index; let i = $index) {
+            <div class="cond-rule-item">
+              <span [style.background]="rule.bgColor" [style.color]="rule.textColor" class="cond-preview">
+                {{ rule.type }} {{ rule.value }}
+              </span>
+              <button class="chip-remove" (click)="removeConditionalRule(i)">×</button>
+            </div>
+          }
+        </div>
+      }
+      <button class="btn btn-tool cond-close-btn" (click)="showConditionalDialog.set(false)">Close</button>
+    </div>
+  </div>
+}

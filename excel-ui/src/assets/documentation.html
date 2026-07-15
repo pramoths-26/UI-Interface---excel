@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Excel UI - Code Structure &amp; Vulnerability Documentation</title>
+  <style>
+    :root {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --card: #0f3460;
+      --accent: #e94560;
+      --text: #eaeaea;
+      --muted: #a0a0b0;
+      --green: #4ecca3;
+      --yellow: #f0c040;
+      --orange: #ff8c42;
+      --red: #e94560;
+      --blue: #4da8da;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem;
+    }
+    h1 { text-align: center; font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--accent); }
+    .subtitle { text-align: center; color: var(--muted); margin-bottom: 2.5rem; font-size: 0.95rem; }
+    h2 { color: var(--blue); border-bottom: 2px solid var(--card); padding-bottom: 0.4rem; margin: 2rem 0 1rem; font-size: 1.5rem; }
+    h3 { color: var(--green); margin: 1.2rem 0 0.6rem; font-size: 1.15rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .card { background: var(--surface); border: 1px solid var(--card); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.2rem; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    th, td { padding: 0.7rem 1rem; text-align: left; border-bottom: 1px solid var(--card); }
+    th { background: var(--card); color: var(--blue); font-weight: 600; }
+    tr:hover { background: rgba(77, 168, 218, 0.05); }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
+    .badge-critical { background: var(--red); color: #fff; }
+    .badge-high { background: var(--orange); color: #fff; }
+    .badge-medium { background: var(--yellow); color: #1a1a2e; }
+    .badge-low { background: var(--green); color: #1a1a2e; }
+    .badge-info { background: var(--blue); color: #fff; }
+    pre { background: #0d1b2a; border: 1px solid var(--card); border-radius: 6px; padding: 1rem; overflow-x: auto; font-size: 0.85rem; margin: 0.8rem 0; }
+    code { font-family: 'Cascadia Code', 'Fira Code', monospace; color: var(--green); }
+    .tree { padding-left: 1.5rem; list-style: none; }
+    .tree li { position: relative; padding: 0.2rem 0; }
+    .tree li::before { content: ''; position: absolute; left: -1rem; top: 0; height: 100%; border-left: 1px solid var(--card); }
+    .tree li::after { content: ''; position: absolute; left: -1rem; top: 0.9rem; width: 0.8rem; border-bottom: 1px solid var(--card); }
+    .tree li:last-child::before { height: 0.9rem; }
+    .file { color: var(--green); }
+    .folder { color: var(--yellow); font-weight: 600; }
+    .flow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+    .flow-box { background: var(--card); padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid var(--blue); }
+    .flow-arrow { color: var(--accent); font-size: 1.2rem; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .summary-item { background: var(--card); border-radius: 8px; padding: 1rem; text-align: center; }
+    .summary-item .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+    .summary-item .label { color: var(--muted); font-size: 0.85rem; }
+    ul { padding-left: 1.5rem; margin: 0.5rem 0; }
+    li { margin: 0.3rem 0; }
+    p { margin: 0.5rem 0; }
+    a { color: var(--blue); }
+    nav { position: fixed; right: 20px; top: 20px; background: var(--surface); border: 1px solid var(--card); padding: 1rem; border-radius: 8px; max-width: 220px; z-index: 100; }
+    nav h4 { color: var(--accent); margin-bottom: 0.5rem; }
+    nav a { display: block; padding: 4px 8px; color: var(--blue); text-decoration: none; font-size: 0.85rem; border-radius: 4px; }
+    nav a:hover { background: var(--card); }
+    @media (max-width: 1400px) { nav { display: none; } }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <nav>
+    <h4>Contents</h4>
+    <a href="#overview">Overview</a>
+    <a href="#structure">Code Structure</a>
+    <a href="#dependencies">Dependencies</a>
+    <a href="#vulnerabilities">Vulnerabilities</a>
+    <a href="#supply-chain">Supply Chain</a>
+    <a href="#recommendations">Recommendations</a>
+    <a href="#commands">Commands</a>
+  </nav>
+
+  <h1>Excel UI Interface</h1>
+  <p class="subtitle">Code Structure, Dependency Analysis &amp; Vulnerability Assessment</p>
+
+  <!-- ==================== OVERVIEW ==================== -->
+  <h2 id="overview">1. Project Overview</h2>
+  <div class="card">
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="num">Angular 19</div>
+        <div class="label">Framework</div>
+      </div>
+      <div class="summary-item">
+        <div class="num">Standalone</div>
+        <div class="label">Component Architecture</div>
+      </div>
+      <div class="summary-item">
+        <div class="num">xlsx-js-style</div>
+        <div class="label">Excel Engine</div>
+      </div>
+      <div class="summary-item">
+        <div class="num">TypeScript 5.7</div>
+        <div class="label">Language</div>
+      </div>
+    </div>
+    <p>Browser-based Excel editor. Upload <code>.xlsx/.xls/.csv</code>, edit cells/rows/columns with merge, alignment, undo/redo, clipboard, then save/download. Runs entirely client-side &mdash; no backend, no network calls.</p>
+  </div>
+
+  <!-- ==================== CODE STRUCTURE ==================== -->
+  <h2 id="structure">2. Code Structure</h2>
+  <div class="card">
+    <h3>Directory Tree</h3>
+    <ul class="tree">
+      <li><span class="folder">excel-ui/</span>
+        <ul class="tree">
+          <li><span class="file">package.json</span> &mdash; dependencies &amp; scripts</li>
+          <li><span class="file">angular.json</span> &mdash; build configuration</li>
+          <li><span class="file">tsconfig.json</span> &mdash; TypeScript config</li>
+          <li><span class="folder">src/</span>
+            <ul class="tree">
+              <li><span class="file">main.ts</span> &mdash; bootstrap entry point</li>
+              <li><span class="file">index.html</span> &mdash; SPA shell</li>
+              <li><span class="file">styles.scss</span> &mdash; global styles</li>
+              <li><span class="folder">app/</span>
+                <ul class="tree">
+                  <li><span class="file">app.component.ts</span> &mdash; root component (shell only)</li>
+                  <li><span class="file">app.config.ts</span> &mdash; app providers (zone change detection)</li>
+                  <li><span class="folder">excel-grid/</span>
+                    <ul class="tree">
+                      <li><span class="file">excel-grid.component.ts</span> &mdash; main logic (730 LOC)</li>
+                      <li><span class="file">excel-grid.component.html</span> &mdash; template (154 LOC)</li>
+                      <li><span class="file">excel-grid.component.scss</span> &mdash; component styles</li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+              <li><span class="folder">assets/</span>
+                <ul class="tree">
+                  <li><span class="file">documentation.html</span> &mdash; this file</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Architecture Flow</h3>
+    <div class="flow">
+      <span class="flow-box">main.ts</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">AppComponent</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">ExcelGridComponent</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">xlsx-js-style (parse/write)</span>
+    </div>
+    <div class="flow">
+      <span class="flow-box">User uploads .xlsx</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">FileReader / File System Access API</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">XLSX.read()</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">Signal-based state</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">Editable HTML table</span>
+    </div>
+    <h3>Key Design Decisions</h3>
+    <ul>
+      <li><strong>Single component:</strong> All logic lives in <code>ExcelGridComponent</code> &mdash; no services, no routing</li>
+      <li><strong>Angular Signals:</strong> Reactive state management (headers, rows, merges, selection, editing)</li>
+      <li><strong>Sheet caching:</strong> All sheets parsed on upload and cached in <code>sheetData</code> map for instant switching</li>
+      <li><strong>Keyboard-first:</strong> Single <code>@HostListener('window:keydown')</code> dispatches all shortcuts</li>
+      <li><strong>Undo/Redo:</strong> Full snapshot-based history (50 deep) storing headers + rows + merges + alignments</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Component Internals (ExcelGridComponent)</h3>
+    <table>
+      <thead><tr><th>Category</th><th>Signals / Properties</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Data</td><td><code>headers</code>, <code>rows</code>, <code>workbook</code></td><td>Current sheet content + raw XLSX workbook</td></tr>
+        <tr><td>Multi-sheet</td><td><code>sheetNames</code>, <code>activeSheet</code>, <code>sheetData</code></td><td>Sheet navigation and cache</td></tr>
+        <tr><td>Selection</td><td><code>selectedCells</code>, <code>selectionStart</code></td><td>Range selection (Set of "row,col" keys)</td></tr>
+        <tr><td>Editing</td><td><code>editingCell</code></td><td>Active cell input overlay</td></tr>
+        <tr><td>Formatting</td><td><code>merges</code>, <code>cellAligns</code></td><td>Merge info + h/v alignment per cell</td></tr>
+        <tr><td>History</td><td><code>undoStack</code>, <code>redoStack</code></td><td>Snapshot arrays (max 50)</td></tr>
+        <tr><td>Clipboard</td><td><code>clipboard</code></td><td>Internal copy/cut buffer</td></tr>
+        <tr><td>File</td><td><code>fileHandle</code>, <code>fileName</code></td><td>File System Access API handle + display name</td></tr>
+        <tr><td>UI</td><td><code>showConfirm</code>, <code>axisMenu</code></td><td>Delete confirmation dialog + context menu state</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== DEPENDENCIES ==================== -->
+  <h2 id="dependencies">3. Main Package Dependencies</h2>
+
+  <div class="card">
+    <h3>Production Dependencies</h3>
+    <table>
+      <thead><tr><th>Package</th><th>Version</th><th>Purpose</th><th>License</th><th>Risk</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>@angular/core</code></td><td>^19.2.0</td>
+          <td>Framework core: DI, signals, change detection, lifecycle hooks</td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>@angular/common</code></td><td>^19.2.0</td>
+          <td>NgStyle, CommonModule, async pipe</td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>@angular/forms</code></td><td>^19.2.0</td>
+          <td>FormsModule for template-driven input bindings</td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>@angular/router</code></td><td>^19.2.0</td>
+          <td>Routing (currently UNUSED &mdash; no routes configured)</td>
+          <td>MIT</td><td><span class="badge badge-info">Unused</span></td>
+        </tr>
+        <tr>
+          <td><code>@angular/platform-browser</code></td><td>^19.2.0</td>
+          <td>Browser platform bootstrap + DOM sanitizer</td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>@angular/platform-browser-dynamic</code></td><td>^19.2.0</td>
+          <td>JIT compilation support</td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>xlsx-js-style</code></td><td>^1.2.0</td>
+          <td>Excel read/write with cell style preservation (alignment, borders, colors)</td>
+          <td>Apache-2.0</td><td><span class="badge badge-high">High</span></td>
+        </tr>
+        <tr>
+          <td><code>file-saver</code></td><td>^2.0.5</td>
+          <td>Cross-browser file download via <code>saveAs(blob, name)</code></td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>rxjs</code></td><td>~7.8.0</td>
+          <td>Reactive extensions (required by Angular internally)</td>
+          <td>Apache-2.0</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>tslib</code></td><td>^2.3.0</td>
+          <td>TypeScript runtime helpers (downlevel emit)</td>
+          <td>0BSD</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+        <tr>
+          <td><code>zone.js</code></td><td>~0.15.0</td>
+          <td>Monkey-patches async APIs for Angular change detection</td>
+          <td>MIT</td><td><span class="badge badge-low">Low</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Dev Dependencies</h3>
+    <table>
+      <thead><tr><th>Package</th><th>Version</th><th>Purpose</th><th>Risk Note</th></tr></thead>
+      <tbody>
+        <tr><td><code>@angular-devkit/build-angular</code></td><td>^19.2.27</td><td>Webpack/esbuild bundler</td><td>Google-maintained</td></tr>
+        <tr><td><code>@angular/cli</code></td><td>^19.2.27</td><td>CLI (ng serve/build/test)</td><td>Google-maintained</td></tr>
+        <tr><td><code>@angular/compiler-cli</code></td><td>^19.2.0</td><td>AOT template compilation</td><td>Google-maintained</td></tr>
+        <tr><td><code>@types/file-saver</code></td><td>^2.0.7</td><td>TypeScript types</td><td>DefinitelyTyped</td></tr>
+        <tr><td><code>@types/jasmine</code></td><td>~5.1.0</td><td>Jasmine test types</td><td>DefinitelyTyped</td></tr>
+        <tr><td><code>jasmine-core</code></td><td>~5.6.0</td><td>Test assertion framework</td><td>Actively maintained</td></tr>
+        <tr><td><code>karma</code></td><td>~6.4.0</td><td>Test runner</td><td><span class="badge badge-medium">Deprecated</span></td></tr>
+        <tr><td><code>karma-chrome-launcher</code></td><td>~3.2.0</td><td>Chrome headless for tests</td><td>Deprecated with Karma</td></tr>
+        <tr><td><code>karma-coverage</code></td><td>~2.2.0</td><td>Istanbul coverage reporter</td><td>Deprecated with Karma</td></tr>
+        <tr><td><code>karma-jasmine</code></td><td>~5.1.0</td><td>Karma-Jasmine adapter</td><td>Deprecated with Karma</td></tr>
+        <tr><td><code>karma-jasmine-html-reporter</code></td><td>~2.1.0</td><td>HTML test output</td><td>Deprecated with Karma</td></tr>
+        <tr><td><code>typescript</code></td><td>~5.7.2</td><td>TypeScript compiler</td><td>Microsoft-maintained</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== VULNERABILITIES ==================== -->
+  <h2 id="vulnerabilities">4. Code Vulnerability Assessment</h2>
+
+  <div class="card">
+    <h3>4.1 Prototype Pollution / Object Injection</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Severity</th><th>Description</th><th>Remediation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>excel-grid.component.ts:235</code></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td><code>XLSX.read(data)</code> parses untrusted binary input. The xlsx-js-style library (fork of SheetJS) has historical prototype pollution vulnerabilities in its XML/ZIP parser. A crafted <code>.xlsx</code> could exploit CVE-2023-30533 or similar.</td>
+          <td>
+            <ul>
+              <li>Pin to latest patched version</li>
+              <li>Run <code>npm audit</code> regularly</li>
+              <li>Consider sandboxing parse in a Web Worker with <code>Object.freeze(Object.prototype)</code></li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:253-266</code></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Merge map uses plain object with string keys from parsed data: <code>`${merge.s.r},${merge.s.c}`</code>. If xlsx returns unexpected values, object prototype keys could be set (e.g., <code>__proto__</code>, <code>constructor</code>).</td>
+          <td>Use <code>Map&lt;string, MergeInfo&gt;</code> instead of plain objects. Validate that row/col values are non-negative integers.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>4.2 Cross-Site Scripting (XSS)</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Severity</th><th>Description</th><th>Remediation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>excel-grid.component.html:97</code></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>Cell values rendered via <code>{{ cell }}</code> interpolation. Angular auto-escapes this, blocking direct XSS. Safe as long as <code>[innerHTML]</code> is never used with cell data.</td>
+          <td>Never add <code>[innerHTML]</code> binding for user-uploaded data. Current implementation is safe.</td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.html:32</code></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>File name displayed via <code>{{ fileName() }}</code>. A file named with HTML characters is auto-escaped by Angular interpolation.</td>
+          <td>No action needed. Angular handles escaping.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>4.3 Denial of Service (Client-side)</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Severity</th><th>Description</th><th>Remediation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>excel-grid.component.ts:246</code></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td><code>XLSX.utils.sheet_to_json(sheet, {header:1})</code> on a crafted file with millions of empty rows/columns will exhaust browser memory, crash the tab. No size limits enforced before parsing.</td>
+          <td>
+            <ul>
+              <li>Add file size limit (e.g., 50MB) before reading</li>
+              <li>Cap max rows (10,000) and columns (500) after parse</li>
+              <li>Show warning dialog for large sheets</li>
+              <li>Parse in Web Worker to keep UI responsive</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:242-267</code></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td><code>cacheAllSheets()</code> parses and stores ALL sheets immediately on upload. A workbook with 100+ sheets each with 10k rows consumes gigabytes of memory.</td>
+          <td>Lazy-load sheets on demand instead of caching all on upload. Only parse active sheet; cache others on first access.</td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:149-157</code></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>Undo stack stores 50 full deep copies of all rows. For large sheets (10k+ rows), each snapshot is ~megabytes. 50 snapshots = ~50-100MB memory pressure.</td>
+          <td>Consider diff-based undo (store deltas) or structural sharing for large datasets.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>4.4 Insecure File Handling</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Severity</th><th>Description</th><th>Remediation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>excel-grid.component.ts:196-232</code></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>File upload relies solely on HTML <code>accept=".xlsx,.xls,.csv"</code> attribute (cosmetic only &mdash; user can rename any file). No file size check. No magic byte validation. Malformed binary passed directly to <code>XLSX.read()</code> with no try-catch.</td>
+          <td>
+            <ul>
+              <li>Validate file magic bytes: <code>PK\x03\x04</code> for xlsx (ZIP), <code>\xD0\xCF\x11\xE0</code> for xls (OLE2)</li>
+              <li>Add file size limit before reading into memory</li>
+              <li>Wrap <code>XLSX.read()</code> in try-catch with user-friendly error message</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:673-696</code></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><code>save()</code> uses File System Access API with no error handling for permission denial beyond empty catch. Silent failure confuses users.</td>
+          <td>Add user notification when save fails (permission denied, disk full, etc.).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>4.5 State Mutation Bugs (Potential Data Corruption)</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Severity</th><th>Description</th><th>Remediation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>excel-grid.component.ts:472-477</code></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td><code>updateCell()</code> mutates array in-place (<code>current[row][col] = value</code>) then sets signal with same outer reference. If Angular optimizes on reference equality of inner arrays, UI may not update.</td>
+          <td>Clone the target row before mutating: <code>current[row] = [...current[row]]; current[row][col] = value;</code></td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:582-589</code></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td><code>insertColumnAt()</code> mutates <code>this.headers()</code> array directly via <code>splice()</code> then calls <code>this.headers.set([...hdrs])</code>. The signal's internal array was already mutated before the set &mdash; if any computed signal read it mid-mutation, stale state leaks.</td>
+          <td>Clone first: <code>const hdrs = [...this.headers()]; hdrs.splice(...);</code></td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:77</code></td>
+          <td><span class="badge badge-info">Info</span></td>
+          <td>Tab key handler calls <code>selectCell(cell.row + 1, nextCol, ...)</code> which moves down AND right. Expected Tab behavior is move right only (Excel standard).</td>
+          <td>Verify intended UX. Likely should be <code>selectCell(cell.row, nextCol, ...)</code> without the <code>+1</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>4.6 Sensitive Data Exposure</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Severity</th><th>Description</th><th>Remediation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Entire app (client-side)</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>All data stays in browser memory. No network requests, no telemetry, no analytics. Data only at risk from browser extensions, DevTools, or shared machine access.</td>
+          <td>Add CSP header to prevent data exfiltration by injected scripts. Document that sensitive files are processed locally.</td>
+        </tr>
+        <tr>
+          <td><code>excel-grid.component.ts:41</code></td>
+          <td><span class="badge badge-info">Info</span></td>
+          <td>Full workbook stored in <code>this.workbook</code> property. Accessible via Angular DevTools or browser console on shared machines.</td>
+          <td>Acceptable for client-side app. Set <code>workbook = null</code> after caching if raw object not needed.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== SUPPLY CHAIN ==================== -->
+  <h2 id="supply-chain">5. Dependency Supply Chain Risks</h2>
+
+  <div class="card">
+    <h3>5.1 Known CVE Risk Areas</h3>
+    <table>
+      <thead><tr><th>Package</th><th>Risk</th><th>Known Issues</th><th>Action Required</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>xlsx-js-style ^1.2.0</code></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td>
+            Fork of SheetJS. Known CVEs in parent:
+            <ul>
+              <li><strong>CVE-2023-30533</strong> &mdash; Prototype pollution via crafted workbook</li>
+              <li><strong>CVE-2024-22363</strong> &mdash; ReDoS in CSV parsing</li>
+              <li>Zip bomb / decompression bomb via crafted .xlsx</li>
+            </ul>
+            Fork may not backport all patches from upstream.
+          </td>
+          <td>
+            <ul>
+              <li>Run <code>npm audit</code> weekly</li>
+              <li>Monitor upstream SheetJS + fork GitHub issues</li>
+              <li>Have migration path to ExcelJS if abandonware</li>
+              <li>Freeze <code>Object.prototype</code> before parsing in Web Worker</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><code>karma ~6.4.0</code></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Deprecated since Jan 2023. No new security patches. Transitive deps (socket.io, connect, serve-static) have had XSS and path traversal CVEs. Dev-only &mdash; not in production bundle.</td>
+          <td>Migrate to Web Test Runner or Jest. Not urgent since it's devDependency only.</td>
+        </tr>
+        <tr>
+          <td><code>file-saver ^2.0.5</code></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>No known CVEs. Last published 2022. Tiny scope (creates anchor + clicks it). Unmaintained but stable.</td>
+          <td>Acceptable. Replaceable with 5 lines of native JS if needed.</td>
+        </tr>
+        <tr>
+          <td><code>zone.js ~0.15.0</code></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>Maintained by Angular team. Patches browser APIs (can conflict with other libs). No security CVEs known.</td>
+          <td>Future: migrate to zoneless Angular (signal-based, available in Angular 19+).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>5.2 Supply Chain Attack Surface</h3>
+    <table>
+      <thead><tr><th>Risk Factor</th><th>Severity</th><th>Details</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Large transitive dependency tree</td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Angular + build tooling pulls 500+ transitive packages. Any compromised sub-dependency gets bundled into production.</td>
+          <td>
+            <ul>
+              <li>Use <code>npm ci</code> (not <code>npm install</code>) in CI</li>
+              <li>Commit <code>package-lock.json</code></li>
+              <li>Run <code>npm audit</code> in CI pipeline</li>
+              <li>Consider <code>npm-lockfile-lint</code></li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td>xlsx-js-style is a community fork</td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Single maintainer. If abandoned, security patches stop. Fork divergence from upstream SheetJS means patches may not be compatible.</td>
+          <td>Monitor GitHub activity monthly. Maintain internal fork capability or migration path to ExcelJS.</td>
+        </tr>
+        <tr>
+          <td>No Subresource Integrity (SRI)</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>Bundled app (no CDN scripts), so SRI not applicable. But if CDN-served in future, scripts could be tampered.</td>
+          <td>If deploying behind CDN, add SRI hashes to script tags.</td>
+        </tr>
+        <tr>
+          <td>No Content Security Policy</td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>No CSP configured. If XSS is ever achieved (browser extension, future code change), attacker can exfiltrate spreadsheet data.</td>
+          <td>Add CSP meta tag (see recommendations below).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== RECOMMENDATIONS ==================== -->
+  <h2 id="recommendations">6. Security Recommendations</h2>
+
+  <div class="card">
+    <h3>Priority Actions (Ordered by Impact/Effort)</h3>
+    <table>
+      <thead><tr><th>#</th><th>Action</th><th>Effort</th><th>Impact</th><th>Category</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Wrap <code>XLSX.read()</code> and <code>sheet_to_json()</code> in try-catch; show error toast on malformed files</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td>Robustness</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Add file size limit (50MB) before reading into memory</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td>DoS Prevention</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Cap max rows (10,000) and columns (500) after parsing; warn user if truncated</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td>DoS Prevention</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Run <code>npm audit fix</code> and resolve HIGH/CRITICAL advisories</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-high">High</span></td>
+          <td>Dependencies</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Add Content Security Policy meta tag (see below)</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Defense in Depth</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>Validate file magic bytes before parsing (PK header for xlsx)</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Input Validation</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>Replace plain objects with <code>Map</code> for merge/alignment storage (prevents prototype pollution)</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Prototype Pollution</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>Fix signal mutation pattern: clone arrays before mutating, then set signal</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>Data Integrity</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>Move Excel parsing to Web Worker (prevents UI freeze on large files)</td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>UX + Security</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>Remove unused <code>@angular/router</code> package</td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>Attack Surface</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>Migrate from Karma to Web Test Runner or Jest</td>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>Deprecated Deps</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Recommended Content Security Policy</h3>
+    <pre><code>&lt;meta http-equiv="Content-Security-Policy"
+  content="default-src 'self';
+           script-src 'self';
+           style-src 'self' 'unsafe-inline';
+           img-src 'self' data:;
+           connect-src 'none';
+           object-src 'none';
+           base-uri 'self';
+           form-action 'none';"&gt;</code></pre>
+    <p><code>connect-src 'none'</code> blocks any injected script from making network requests &mdash; preventing data exfiltration since this app has no legitimate network needs.</p>
+  </div>
+
+  <div class="card">
+    <h3>Recommended File Validation Code</h3>
+    <pre><code>// Add before XLSX.read() call
+private validateFile(file: File): string | null {
+  const MAX_SIZE = 50 * 1024 * 1024; // 50MB
+  if (file.size > MAX_SIZE) {
+    return `File too large (${(file.size/1024/1024).toFixed(1)}MB). Max: 50MB.`;
+  }
+  const validTypes = [
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
+    'text/csv'
+  ];
+  if (file.type && !validTypes.includes(file.type)) {
+    return `Invalid file type: ${file.type}`;
+  }
+  return null; // valid
+}
+
+// Magic byte validation after reading buffer
+private validateMagicBytes(data: Uint8Array): boolean {
+  // XLSX (ZIP): PK\x03\x04
+  if (data[0] === 0x50 && data[1] === 0x4B &&
+      data[2] === 0x03 && data[3] === 0x04) return true;
+  // XLS (OLE2): \xD0\xCF\x11\xE0
+  if (data[0] === 0xD0 && data[1] === 0xCF &&
+      data[2] === 0x11 && data[3] === 0xE0) return true;
+  // CSV: assume valid if printable ASCII/UTF-8
+  return data.slice(0, 100).every(b => b >= 0x09);
+}</code></pre>
+  </div>
+
+  <!-- ==================== COMMANDS ==================== -->
+  <h2 id="commands">7. Build &amp; Security Commands</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm start</code></td><td>Dev server at localhost:4200</td></tr>
+        <tr><td><code>npm run build</code></td><td>Production build to dist/</td></tr>
+        <tr><td><code>npm test</code></td><td>Run Karma/Jasmine tests</td></tr>
+        <tr><td><code>npm audit</code></td><td>Check for known dependency vulnerabilities</td></tr>
+        <tr><td><code>npm audit fix</code></td><td>Auto-fix compatible vulnerabilities</td></tr>
+        <tr><td><code>npm audit --production</code></td><td>Check only production deps (skip devDependencies)</td></tr>
+        <tr><td><code>npm outdated</code></td><td>Show which packages need updating</td></tr>
+        <tr><td><code>npx ng update</code></td><td>Update Angular packages to latest compatible</td></tr>
+        <tr><td><code>npm ls --all --depth=0</code></td><td>List direct dependencies</td></tr>
+        <tr><td><code>npm ls xlsx-js-style</code></td><td>Check resolved version of critical dep</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <div class="card" style="text-align: center; margin-top: 3rem; border-color: var(--accent);">
+    <p style="color: var(--accent); font-weight: 600;">Vulnerability Summary</p>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="num" style="color: var(--orange);">2</div>
+        <div class="label">High Severity</div>
+      </div>
+      <div class="summary-item">
+        <div class="num" style="color: var(--yellow);">6</div>
+        <div class="label">Medium Severity</div>
+      </div>
+      <div class="summary-item">
+        <div class="num" style="color: var(--green);">5</div>
+        <div class="label">Low Severity</div>
+      </div>
+      <div class="summary-item">
+        <div class="num" style="color: var(--blue);">3</div>
+        <div class="label">Informational</div>
+      </div>
+    </div>
+    <p style="color: var(--muted); margin-top: 1rem;">Generated: July 2026 | Angular 19.2 | TypeScript 5.7 | xlsx-js-style 1.2</p>
+    <p style="color: var(--muted); font-size: 0.8rem;">Run <code>npm audit</code> periodically. Critical risk is in xlsx-js-style &mdash; monitor for CVEs.</p>
+  </div>
+
+</div>
+</body>
+</html>
